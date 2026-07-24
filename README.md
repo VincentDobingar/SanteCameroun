@@ -108,3 +108,25 @@ Les résultats (graphiques, rapport, présentation) sont générés dans le doss
 - **18,0 %** de taux de rupture de stock de médicaments — signal le plus fort de l'analyse, très concentré sur certains centres (jusqu'à 32,8 % à Ebolowa) plutôt que réparti par région.
 - **64,9 %** des patients n'ont pas d'assurance santé, de façon homogène sur tout le territoire — un enjeu national plutôt que régional.
 - Coût moyen de traitement : **17,4** (devise locale), variable selon le diagnostic.
+
+## Aperçu visuel
+
+Graphiques générés par `scripts/05_visualisation.R` et `scripts/06_statistiques_descriptives.R` (dossier `outputs/`).
+
+### Accès aux soins & ruptures de stock
+
+| | |
+|---|---|
+| ![Taux de rupture de stock par région](outputs/01_rupture_stock_region.png) | ![Top 10 des centres avec le plus de ruptures](outputs/02_top10_centres_rupture.png) |
+| ![Part des patients sans assurance par région](outputs/05_sans_assurance_region.png) | ![Répartition par âge et genre](outputs/06_age_genre.png) |
+
+### Coûts de traitement
+
+| | |
+|---|---|
+| ![Coût moyen par diagnostic](outputs/03_cout_par_diagnostic.png) | ![Distribution du coût des traitements](outputs/08_distribution_cout.png) |
+| ![Coût par diagnostic (boxplot)](outputs/09_boxplot_cout_diagnostic.png) | ![Distribution des âges](outputs/07_distribution_age.png) |
+
+### Évolution temporelle
+
+![Évolution mensuelle des consultations par diagnostic](outputs/04_evolution_mensuelle_diagnostic.png)
