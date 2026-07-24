@@ -1,0 +1,76 @@
+---
+title: "Analyse des consultations de santé — Cameroun"
+subtitle: "Synthèse pour la Direction"
+author: "Analyse de données"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  powerpoint_presentation:
+    reference_doc: ../templates/reference-base.pptx
+---
+
+## Contexte
+
+- **10 068 consultations** analysées, sur l'année 2025, dans les **10 régions** du Cameroun
+- Données du ministère de la santé, nettoyées et fiabilisées avant analyse
+  (232 doublons supprimés, valeurs aberrantes traitées)
+- Objectif : identifier les leviers d'action prioritaires pour la Direction
+
+## Chiffres clés
+
+- **10 068** consultations analysées
+- **18,0 %** de taux de rupture de stock — signal le plus fort
+- **64,9 %** des patients sans assurance santé
+- **17,4** coût moyen de traitement
+
+## Priorité n°1 — Ruptures de stock
+
+- Taux moyen : **18 %**, mais très concentré par centre (jusqu'à **32,8 %** à Ebolowa)
+- Écart entre régions faible (15,5 % à 20,2 %) → **problème local et opérationnel**,
+  pas un enjeu de politique régionale
+
+![](../outputs/01_rupture_stock_region.png)
+
+## Les 10 centres les plus touchés
+
+![](../outputs/02_top10_centres_rupture.png)
+
+## Accès aux soins & équité
+
+- **65 %** des patients n'ont pas d'assurance santé
+- Taux homogène sur tout le territoire (63,8 % à 66,6 %) → **enjeu national**,
+  pas un problème localisé
+
+![](../outputs/05_sans_assurance_region.png)
+
+## Coûts de traitement
+
+- Diabète et tuberculose : **3 à 4 fois plus coûteux** que la diarrhée
+- Le statut d'assurance n'affecte pas le prix affiché du traitement
+
+![](../outputs/03_cout_par_diagnostic.png)
+
+## Profils épidémiologiques régionaux
+
+- Paludisme (Est) · Tuberculose (Littoral / Ouest / Nord)
+- Hypertension (Nord-Ouest) · Malnutrition (Sud)
+- Chaque région a un profil distinct → réponse ciblée nécessaire
+
+![](../outputs/04_evolution_mensuelle_diagnostic.png)
+
+## Recommandations (1/2)
+
+1. **Prioriser l'approvisionnement** des 10 centres les plus en rupture
+   (Ebolowa, Batouri, Kumba, Maroua, Yaoundé I, Bamenda, Sangmélima, Dschang, Guider)
+2. **Étudier la cause racine** des ruptures avant d'augmenter les stocks partout
+3. **Cibler les campagnes de prévention** par profil épidémiologique régional
+
+## Recommandations (2/2)
+
+4. **Anticiper les coûts de prise en charge chronique** dans la planification
+   budgétaire (diabète, tuberculose, hypertension)
+5. **Traiter l'absence d'assurance** comme un enjeu structurel national
+6. **Fiabiliser la saisie des données** à la source dans les centres de santé
+
+## Merci
+
+Questions ?

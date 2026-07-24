@@ -1,0 +1,339 @@
+---
+title: "Analyse des consultations de santé — Cameroun"
+subtitle: "De la donnée brute aux recommandations"
+author: "Analyse de données"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: false
+    df_print: kable
+    code_folding: hide
+---
+
+```{css, echo=FALSE}
+:root {
+  --bleu: #2a78d6;
+  --bleu-fonce: #184f95;
+  --orange: #eb6834;
+  --gris: #52514e;
+  --gris-clair: #898781;
+  --bordure: #e1e0d9;
+  --fond: #fcfcfb;
+}
+
+body {
+  color: #0b0b0b;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+h1.title {
+  color: var(--bleu-fonce);
+  font-weight: 800;
+}
+
+h2 {
+  color: var(--bleu-fonce);
+  border-bottom: 3px solid var(--bleu);
+  padding-bottom: 6px;
+  margin-top: 48px;
+}
+
+h1 {
+  border-bottom: none;
+}
+
+/* --- Bandeau résumé exécutif --- */
+.resume-executif {
+  background: linear-gradient(135deg, var(--bleu-fonce), var(--bleu));
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin: 20px 0 32px 0;
+}
+.resume-executif h3 {
+  margin-top: 0;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: 14px;
+  opacity: 0.9;
+}
+.resume-executif p { margin-bottom: 0; }
+.resume-executif strong { color: #ffe9c7; }
+
+/* --- Cartes KPI --- */
+.kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 20px 0 32px 0;
+}
+.kpi-card {
+  flex: 1 1 200px;
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  border-top: 4px solid var(--bleu);
+  border-radius: 8px;
+  padding: 16px 18px;
+  text-align: center;
+}
+.kpi-card.alerte { border-top-color: var(--orange); }
+.kpi-titre {
+  color: var(--gris-clair);
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kpi-valeur {
+  color: #0b0b0b;
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+.kpi-sous {
+  color: var(--gris);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* --- Tables --- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 16px 0;
+  font-size: 14px;
+}
+table th {
+  background: var(--bleu-fonce);
+  color: #fff;
+  padding: 8px 12px;
+  text-align: left;
+}
+table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--bordure);
+}
+table tr:nth-child(even) td { background: #f7f7f5; }
+
+/* --- Images --- */
+img {
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  max-width: 100%;
+}
+
+/* --- Recommandations --- */
+.reco-liste { margin: 20px 0; }
+.reco-item {
+  display: flex;
+  gap: 14px;
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--orange);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+.reco-num {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.reco-texte { flex: 1 1 auto; }
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center")
+library(tidyverse)
+library(scales)
+library(knitr)
+library(htmltools)
+
+df <- read_csv("../data/consultations_transformed.csv", show_col_types = FALSE) %>%
+  mutate(
+    mois = factor(mois, levels = c("Janvier","Février","Mars","Avril","Mai","Juin",
+                                    "Juillet","Août","Septembre","Octobre","Novembre","Décembre")),
+    tranche_age = factor(tranche_age, levels = c("0-4 ans","5-14 ans","15-24 ans",
+                                                  "25-44 ans","45-64 ans","65 ans et +")),
+    region_affichage = replace_na(region, "Non renseigné")
+  )
+
+n_brut   <- 10300
+n_propre <- nrow(df)
+
+kpi_card <- function(titre, valeur, sous_texte = NULL, alerte = FALSE) {
+  div(class = paste("kpi-card", if (alerte) "alerte" else ""),
+      div(class = "kpi-titre", titre),
+      div(class = "kpi-valeur", valeur),
+      if (!is.null(sous_texte)) div(class = "kpi-sous", sous_texte)
+  )
+}
+```
+
+## Contexte
+
+Ce rapport analyse `r comma(n_propre)` consultations de santé enregistrées en 2025 dans
+des centres de santé répartis sur les 10 régions du Cameroun. Les données, collectées
+par le ministère de la santé, contenaient à l'origine `r comma(n_brut)` lignes avec des
+problèmes de qualité courants en conditions réelles : valeurs manquantes, doublons,
+catégories mal orthographiées, formats de date incohérents et valeurs aberrantes.
+
+## Méthodologie
+
+Le traitement a suivi un pipeline en quatre temps avant analyse :
+
+1. **Nettoyage** — suppression de 232 doublons stricts, harmonisation de 18 libellés de
+   région en 10 catégories propres et de 9 libellés de genre en 2, parsing de deux
+   formats de date mélangés (ISO et JJ/MM/AAAA), traitement des âges (-5 à 222 ans) et
+   coûts (-100 à 50 000) aberrants en valeurs manquantes plutôt que des suppressions.
+2. **Transformation** — création de variables dérivées : tranche d'âge, catégorie de
+   diagnostic (transmissible / non-transmissible), indicateurs de rupture de stock et
+   d'absence d'assurance.
+3. **Analyse business** — 12 questions métier traitées sur 5 thèmes.
+4. **Visualisation & statistiques** — voir sections ci-dessous.
+
+## Résumé exécutif {.tabset}
+
+```{=html}
+<div class="resume-executif">
+<h3>À retenir</h3>
+<p>
+Sur les <strong>`r comma(n_propre)` consultations</strong> analysées, deux constats
+dominent : un <strong>taux de rupture de stock de 18 %</strong> fortement concentré sur
+une dizaine de centres plutôt que réparti uniformément par région, et
+<strong>65 % des patients sans assurance santé</strong>, un enjeu national homogène plutôt
+que localisé. Les cinq autres pages de ce rapport détaillent équité d'accès, coûts de
+traitement, profils épidémiologiques régionaux et activité opérationnelle, avant les
+recommandations.
+</p>
+</div>
+```
+
+```{r kpis, results='asis'}
+tags$div(class = "kpi-row",
+  kpi_card("Consultations analysées", comma(nrow(df))),
+  kpi_card("Taux de rupture de stock", percent(mean(df$rupture_stock), accuracy = 0.1),
+           "Signal le plus fort", alerte = TRUE),
+  kpi_card("Sans assurance", percent(mean(df$sans_assurance, na.rm = TRUE), accuracy = 0.1),
+           "Enjeu national", alerte = TRUE),
+  kpi_card("Coût moyen de traitement", round(mean(df$treatment_cost, na.rm = TRUE), 1))
+)
+```
+
+## 1. Accès aux soins & équité
+
+65 % des patients consultés n'ont pas d'assurance santé, un taux relativement homogène
+d'une région à l'autre (63,8 % à 66,6 %) — l'absence d'assurance est donc un enjeu
+national, pas localisé. Les consultations se répartissent de façon équilibrée entre les
+10 régions (9 à 10 % chacune) et entre les genres, avec une concentration sur la tranche
+25-44 ans (~40 % du volume).
+
+![Sans assurance par région](../outputs/05_sans_assurance_region.png)
+
+## 2. Ruptures de stock — le signal le plus fort de l'analyse
+
+Le taux de rupture de stock atteint 18 % en moyenne, mais ce chiffre masque une forte
+concentration : certains centres dépassent 30 % (jusqu'à 32,8 % au Centre de Santé
+Urbain d'Ebolowa) quand d'autres restent sous les 16 %. La variation par région
+(15,5 % à 20,2 %) est plus faible que la variation par centre — **le problème est
+opérationnel et local, pas un enjeu de politique régionale**.
+
+![Rupture de stock par région](../outputs/01_rupture_stock_region.png)
+
+![Top 10 des centres les plus touchés](../outputs/02_top10_centres_rupture.png)
+
+## 3. Coûts de traitement
+
+```{r couts}
+df %>%
+  filter(!is.na(treatment_cost), !is.na(diagnosis)) %>%
+  group_by(Diagnostic = diagnosis) %>%
+  summarise(`Coût moyen` = round(mean(treatment_cost), 1),
+            `Coût médian` = round(median(treatment_cost), 1), .groups = "drop") %>%
+  arrange(desc(`Coût moyen`)) %>%
+  kable()
+```
+
+Le diabète et la tuberculose — deux pathologies chroniques nécessitant un suivi long —
+coûtent 3 à 4 fois plus cher que la diarrhée. Le statut d'assurance n'a **aucun effet**
+sur le coût affiché du traitement (17,4 vs 17,4), ce qui est attendu : le prix reflète
+le traitement, pas le reste à charge du patient.
+
+![Coût moyen par diagnostic](../outputs/03_cout_par_diagnostic.png)
+
+![Dispersion du coût par diagnostic](../outputs/09_boxplot_cout_diagnostic.png)
+
+## 4. Santé publique
+
+Les maladies transmissibles représentent 55 % des consultations contre 45 % pour les
+maladies non-transmissibles/nutritionnelles, une répartition stable tout au long de
+l'année (pas de saisonnalité marquée dans ce jeu de données). Le diagnostic dominant
+varie fortement d'une région à l'autre : Paludisme à l'Est, Tuberculose au Littoral/
+Ouest/Nord, Hypertension au Nord-Ouest, Malnutrition au Sud — chaque région a un profil
+épidémiologique distinct.
+
+![Évolution mensuelle transmissible vs non-transmissible](../outputs/04_evolution_mensuelle_diagnostic.png)
+
+## 5. Activité opérationnelle
+
+Le volume de consultations est stable sur l'année (795 à 886 par mois) et bien réparti
+entre les centres de santé (84 à 89 consultations pour les plus actifs) — aucun centre
+ne concentre une part disproportionnée de l'activité.
+
+---
+
+# Recommandations
+
+```{=html}
+<div class="reco-liste">
+<div class="reco-item"><div class="reco-num">1</div><div class="reco-texte">
+<strong>Prioriser la chaîne d'approvisionnement des 10 centres les plus en rupture</strong>
+(Ebolowa, Batouri, Kumba, Maroua, Yaoundé I, Bamenda, Sangmélima, Dschang, Guider) —
+ce sont des points chauds identifiables et actionnables individuellement, plutôt
+qu'une réponse régionale uniforme qui traiterait des centres déjà performants.
+</div></div>
+
+<div class="reco-item"><div class="reco-num">2</div><div class="reco-texte">
+<strong>Étudier la cause racine des ruptures</strong> (fréquence de livraison ? volume
+commandé ? stockage ?) avant de simplement augmenter les stocks partout — la variation
+inter-centre suggère un problème logistique local plutôt qu'une pénurie nationale.
+</div></div>
+
+<div class="reco-item"><div class="reco-num">3</div><div class="reco-texte">
+<strong>Cibler les campagnes de prévention par profil épidémiologique régional</strong> :
+lutte antipaludique à l'Est, dépistage tuberculose au Littoral/Ouest/Nord, prise en
+charge hypertension au Nord-Ouest, nutrition au Sud — plutôt qu'un programme national
+générique.
+</div></div>
+
+<div class="reco-item"><div class="reco-num">4</div><div class="reco-texte">
+<strong>Anticiper les coûts de prise en charge chronique</strong> (diabète, tuberculose,
+hypertension) dans la planification budgétaire, ces diagnostics étant 2 à 4 fois plus
+coûteux que les pathologies aiguës.
+</div></div>
+
+<div class="reco-item"><div class="reco-num">5</div><div class="reco-texte">
+<strong>Traiter l'absence d'assurance comme un enjeu structurel national</strong> (65 %
+des patients), pas un problème régional : une politique locale ne réduira pas
+l'écart, qui est déjà quasi uniforme sur le territoire.
+</div></div>
+
+<div class="reco-item"><div class="reco-num">6</div><div class="reco-texte">
+<strong>Fiabiliser la saisie des données à la source</strong> : 5 à 8 % des
+enregistrements ont des champs manquants (région, genre, diagnostic, assurance) — un
+contrôle de saisie dans les centres réduirait ce taux et améliorerait la fiabilité des
+futurs rapports.
+</div></div>
+</div>
+```
